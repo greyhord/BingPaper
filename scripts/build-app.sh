@@ -19,6 +19,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/BingPaper" "$APP/Contents/MacOS/BingPaper"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 iconutil --convert icns Support/AppIcon.iconset --output "$APP/Contents/Resources/AppIcon.icns"
+cp Support/StatusBar/StatusBarIcon*.png "$APP/Contents/Resources/"
 
 # Ad-hoc signature: enough to run on this Mac; a locally built app is not quarantined.
 codesign --force --sign - "$APP"

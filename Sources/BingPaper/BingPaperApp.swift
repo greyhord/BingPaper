@@ -20,13 +20,34 @@ struct BingPaperApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("BingPaper", systemImage: "photo.on.rectangle.angled") {
+        MenuBarExtra {
             MenuContentView(model: model)
+        } label: {
+            MenuBarIcon()
+                .accessibilityLabel("BingPaper")
         }
         .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView(model: model)
+        }
+    }
+}
+
+/// The original BingPaper "b" glyph as a template, so macOS tints it for light and dark menu bars.
+/// Falls back to a system symbol when the app runs without its bundle (e.g. `swift run`).
+struct MenuBarIcon: View {
+    private static let glyph: NSImage? = {
+        guard let image = NSImage(named: "StatusBarIcon") else { return nil }
+        image.isTemplate = true
+        return image
+    }()
+
+    var body: some View {
+        if let glyph = Self.glyph {
+            Image(nsImage: glyph)
+        } else {
+            Image(systemName: "photo.on.rectangle.angled")
         }
     }
 }
