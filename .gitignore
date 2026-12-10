@@ -69,3 +69,6 @@ fastlane/test_output
 
 # Dependences
 Pods/
+
+# SwiftPM / Xcode package state
+.swiftpm/

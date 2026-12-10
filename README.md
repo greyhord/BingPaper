@@ -1,72 +1,54 @@
 # BingPaper
 
-Use Bing daily photo as your wallpaper for macOS.
+Use the Bing image of the day as your macOS wallpaper. It lives in the menu bar.
 
-## Screenshots
-
-#### Version 0.11.1
-<img src="Screenshots/BingPaper_v0.11.1_en_US.jpg" alt="Screenshot" width="800">
-
-#### Version 0.10.1
-<img src="Screenshots/BingPaper_v0.10.1_en_US.jpg" alt="Screenshot" width="500">
-
-#### Version 0.9.7
-
-<img src="Screenshots/BingPaper_v0.9.7_en_US.jpg" alt="Screenshot" width="800">
-<img src="Screenshots/BingPaper_v0.9.7_zh_CN.jpg" alt="Screenshot" width="800">
+This is a fork of [pengsrc/BingPaper](https://github.com/pengsrc/BingPaper), rewritten in SwiftUI so it runs natively on Apple Silicon and current macOS. The original was last updated in 2020 and only shipped an Intel build.
 
 ## Features
 
-- Automatic start at system startup 
-- Auto download new Bing images
-- Auto change wallpaper
-- Show the Bing image information
-- Use history images as wallpaper
-- Choose Bing region
-- Choose image storage location
-- Hide/Show the dock icon
-- Dark mode
+- Downloads the Bing image of the day in 4K (falls back to 1920×1080), checking every hour and after the Mac wakes up
+- Sets each new image as the wallpaper on every screen (can be turned off)
+- Shows the image with its title and description, with a link to it on Bing
+- Steps back and forth through earlier images; Bing lists the last 8 days, and the history grows from there
+- Bing region of your choice, or automatic by location
+- Image folder of your choice (default `~/Pictures/BingPaper`)
+- Launch at login
 
-_Feel free to [give feedback](https://github.com/pengsrc/BingPaper/issues/new) or contribute to this project._
+## Requirements
 
-## Usage
+- macOS 14 Sonoma or later, Apple Silicon
+- Xcode or the Xcode Command Line Tools, to build it
 
-### Download the Application
+## Build and install
 
-You can download the application directly from the [releases tab](https://github.com/pengsrc/BingPaper/releases), and put the `BingPaper.app` application in to your `/Applications` folder.
-
-___Notice:___ _I did't signed the released application, so you have to disable the gatekeeper on your mac to run it._
-
-### Build from Source
-
-Also can you build the application from source code.
-
-___Download or Clone the Project___
-
-``` bash
-$ git clone git@github.com:pengsrc/BingPaper.git
+```bash
+scripts/build-app.sh --install
 ```
 
-___Install the Dependences___
+This builds `build/BingPaper.app`, signs it for this Mac and copies it to `/Applications`. Without `--install` it only builds. If `/Applications/BingPaper.app` is the old Intel version, move it to the Trash first; the script will not overwrite another app.
 
-[CocoaPods](https://cocoapods.org) was used to manage the project dependences.
+Then open BingPaper from `/Applications`. Its icon appears in the menu bar.
 
-``` bash
-$ pod install
+## Run the tests
+
+```bash
+swift test
 ```
 
-___Build and Run___
+The tests cover the Bing archive API, the image folder, the history, the downloads and the menu's behaviour, using a stubbed network. The desktop glue (setting the wallpaper, login item, the menu bar UI itself) is checked by hand.
 
-Finally, just hit `⌘ + R` to run the application or `⌘ + B` to build the application, then you can drag the built app into your `/Applications` folder.
+## How it stores images
 
-## Contributing
+Each image is saved as `<yyyy-MM-dd>_<region>.jpg` next to a `.json` file with its title and links, e.g. `2026-12-10_en-US.jpg`. Images are never deleted automatically.
 
-1. Fork it ( https://github.com/pengsrc/BingPaper/fork )
-2. Create your feature branch (`git checkout -b the-new-feature`)
-3. Commit your changes (`git commit -asm 'Add some feature'`)
-4. Push to the branch (`git push origin the-new-feature`)
-5. Create a new Pull Request
+## Project layout
 
-## LICENSE
+- `Sources/BingPaperCore`: Bing API, storage, history, settings and the app's state (tested)
+- `Sources/BingPaper`: the SwiftUI menu bar app and macOS glue
+- `Tests/BingPaperCoreTests`: tests, one per acceptance criterion
+- `Support`: `Info.plist` and the app icon
+- `scripts/build-app.sh`: builds the `.app` bundle
 
-The GPLv3 License. Read [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.en.html) for further information.
+## License
+
+GPLv3, as the original. See [LICENSE](LICENSE). Original BingPaper by Jingwen Peng.
