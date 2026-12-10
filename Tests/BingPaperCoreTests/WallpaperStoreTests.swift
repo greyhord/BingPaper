@@ -57,6 +57,22 @@ struct WallpaperStoreTests {
         #expect(store.days(market: jaJP).map(\.isoString) == ["2026-12-05"])
     }
 
+    @Test("Given a saved day, when WallpaperStore.captionedImageFileURL is asked, then it is another .jpg in the same folder, and a file there does not add a day to days(market:)")
+    func captionedFileIsSeparate() throws {
+        let store = WallpaperStore(directory: sandbox.directory)
+        let day = Fixture.day("2026-12-10")
+        try store.save(Fixture.image(day, "Fjord"), imageData: Data("jpeg".utf8), market: enUS)
+
+        let captioned = store.captionedImageFileURL(for: day, market: enUS)
+        try Data("captioned".utf8).write(to: captioned)
+
+        #expect(captioned != store.imageFileURL(for: day, market: enUS))
+        #expect(captioned.pathExtension == "jpg")
+        #expect(captioned.deletingLastPathComponent().path == sandbox.directory.path)
+        #expect(store.days(market: enUS) == [day])
+        #expect(try Data(contentsOf: store.imageFileURL(for: day, market: enUS)) == Data("jpeg".utf8))
+    }
+
     @Test("Given a folder that does not exist, when WallpaperStore.days(market:) lists it, then the list is empty")
     func missingFolderHasNoDays() {
         let store = WallpaperStore(directory: sandbox.subdirectory("missing"))

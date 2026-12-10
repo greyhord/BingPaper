@@ -9,6 +9,7 @@ This is a fork of [pengsrc/BingPaper](https://github.com/pengsrc/BingPaper), rew
 - Downloads the Bing image of the day in 4K (falls back to 1920×1080), checking every hour and after the Mac wakes up
 - Sets each new image as the wallpaper on every screen (can be turned off)
 - Shows the image with its title and description, with a link to it on Bing
+- Optionally draws the title and description in the wallpaper's bottom-right corner (on a copy; the original photo stays clean)
 - Steps back and forth through earlier images; Bing lists the last 8 days, and the history grows from there
 - Bing region of your choice, or automatic by location
 - Image folder of your choice (default `~/Pictures/BingPaper`)
@@ -35,18 +36,18 @@ Then open BingPaper from `/Applications`. Its icon appears in the menu bar.
 swift test
 ```
 
-The tests cover the Bing archive API, the image folder, the history, the downloads and the menu's behaviour, using a stubbed network. The desktop glue (setting the wallpaper, login item, the menu bar UI itself) is checked by hand.
+The tests cover the Bing archive API, the image folder, the history, the downloads, the caption drawing and the menu's behaviour, using a stubbed network. The desktop glue (setting the wallpaper, login item, the menu bar UI itself) is checked by hand.
 
 ## How it stores images
 
-Each image is saved as `<yyyy-MM-dd>_<region>.jpg` next to a `.json` file with its title and links, e.g. `2026-12-10_en-US.jpg`. Images are never deleted automatically.
+Each image is saved as `<yyyy-MM-dd>_<region>.jpg` next to a `.json` file with its title and links, e.g. `2026-12-10_en-US.jpg`. With the caption on, the wallpaper is a `.caption.jpg` copy made the first time that day is set. Images are never deleted automatically.
 
 ## Project layout
 
 - `Sources/BingPaperCore`: Bing API, storage, history, settings and the app's state (tested)
 - `Sources/BingPaper`: the SwiftUI menu bar app and macOS glue
 - `Tests/BingPaperCoreTests`: tests, one per acceptance criterion
-- `Support`: `Info.plist` and the app icon
+- `Support`: `Info.plist`, the app icon and the menu bar icon (both from the original BingPaper)
 - `scripts/build-app.sh`: builds the `.app` bundle
 
 ## License

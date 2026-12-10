@@ -23,6 +23,15 @@ public final class AppModel {
         didSet { settings.changesWallpaperAutomatically = changesWallpaperAutomatically }
     }
 
+    /// Draw the title and description on the wallpaper. Changing it sets the current day again.
+    public var showsCaption: Bool {
+        didSet {
+            guard showsCaption != oldValue else { return }
+            settings.showsCaption = showsCaption
+            applyCurrent()
+        }
+    }
+
     private var history = WallpaperHistory(days: [])
 
     private let settings: AppSettings
@@ -36,6 +45,7 @@ public final class AppModel {
         market = settings.market
         storageDirectory = settings.storageDirectory
         changesWallpaperAutomatically = settings.changesWallpaperAutomatically
+        showsCaption = settings.showsCaption
     }
 
     public var currentImageFileURL: URL? {
@@ -107,8 +117,8 @@ public final class AppModel {
     }
 
     public func applyCurrent() {
-        guard let url = currentImageFileURL else { return }
-        apply(url)
+        guard let day = currentDay else { return }
+        setWallpaper(for: day)
     }
 
     public func selectMarket(_ newMarket: BingMarket) async {
@@ -157,15 +167,39 @@ public final class AppModel {
         currentImage = store.image(for: day, market: market)
         settings.lastShownDay = day
         if shouldApply {
-            apply(store.imageFileURL(for: day, market: market))
+            setWallpaper(for: day)
         }
     }
 
-    private func apply(_ fileURL: URL) {
+    private func setWallpaper(for day: BingDay) {
         do {
-            try wallpaperSetter.setWallpaper(fileURL)
+            try wallpaperSetter.setWallpaper(wallpaperFile(for: day))
         } catch {
             lastError = "Could not set the wallpaper: \(error.localizedDescription)"
+        }
+    }
+
+    /// The original photo, or with the caption on, its captioned copy (drawn once, then reused).
+    /// If the caption cannot be drawn, the original is used and lastError says why.
+    private func wallpaperFile(for day: BingDay) -> URL {
+        let original = store.imageFileURL(for: day, market: market)
+        guard showsCaption, let image = store.image(for: day, market: market) else { return original }
+
+        let captioned = store.captionedImageFileURL(for: day, market: market)
+        if FileManager.default.fileExists(atPath: captioned.path) {
+            return captioned
+        }
+        do {
+            let data = try CaptionRenderer.render(
+                imageData: try Data(contentsOf: original),
+                title: image.title,
+                detail: image.copyright
+            )
+            try data.write(to: captioned, options: .atomic)
+            return captioned
+        } catch {
+            lastError = "Could not add the caption: \(error.localizedDescription)"
+            return original
         }
     }
 }

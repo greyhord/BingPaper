@@ -24,6 +24,21 @@ struct AppModelTests {
         }
     }
 
+    /// Seeds real 1600×900 JPEGs, for tests that draw captions.
+    func seedPhotos(_ days: BingDay...) throws {
+        for day in days {
+            try store().save(
+                Fixture.image(day, "Img\(day.isoString)"),
+                imageData: TestImage.solidJPEG(width: 1600, height: 900, level: 40),
+                market: .automatic
+            )
+        }
+    }
+
+    func captionedURL(_ day: BingDay) -> URL {
+        store().captionedImageFileURL(for: day, market: .automatic)
+    }
+
     func fileURL(_ day: BingDay, market: BingMarket = .automatic) -> URL {
         store().imageFileURL(for: day, market: market)
     }
@@ -230,6 +245,53 @@ struct AppModelTests {
         model.changesWallpaperAutomatically = false
 
         #expect(!settings.changesWallpaperAutomatically)
+    }
+
+    // MARK: caption
+
+    @Test("Given the caption is on and D2 is shown, when AppModel.showPrevious sets D1, then the wallpaper is a captioned copy of D1 of the same size, and the preview stays on the original")
+    func captionedWallpaper() throws {
+        try seedPhotos(d1, d2)
+        settings.showsCaption = true
+        let (model, _) = makeModel()
+        model.load()
+
+        model.showPrevious()
+
+        #expect(setter.applied == [captionedURL(d1)])
+        let pixels = try #require(TestImage.decode(try Data(contentsOf: captionedURL(d1))))
+        #expect(pixels.width == 1600)
+        #expect(pixels.height == 900)
+        #expect(model.currentImageFileURL == fileURL(d1))
+        #expect(model.lastError == nil)
+    }
+
+    @Test("Given D2 is shown with the caption off, when AppModel.showsCaption is turned on and then off, then each change is stored and D2 is set again with and then without the caption")
+    func togglingCaptionReappliesWallpaper() throws {
+        try seedPhotos(d1, d2)
+        let (model, _) = makeModel()
+        model.load()
+        #expect(!model.showsCaption)
+
+        model.showsCaption = true
+        #expect(settings.showsCaption)
+        model.showsCaption = false
+        #expect(!settings.showsCaption)
+
+        #expect(setter.applied == [captionedURL(d2), fileURL(d2)])
+    }
+
+    @Test("Given the caption is on but the stored photo is not a readable image, when AppModel.applyCurrent runs, then the original file is set and lastError explains the caption problem")
+    func captionFailureFallsBackToOriginal() throws {
+        try seed(d1)
+        settings.showsCaption = true
+        let (model, _) = makeModel()
+        model.load()
+
+        model.applyCurrent()
+
+        #expect(setter.applied == [fileURL(d1)])
+        #expect(model.lastError != nil)
     }
 
     @Test("Given D1 is shown for the automatic region, when AppModel.selectMarket switches to ja-JP, then the region is stored, ja-JP images are downloaded and the newest one is set as wallpaper")

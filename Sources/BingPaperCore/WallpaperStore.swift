@@ -1,7 +1,8 @@
 import Foundation
 
 /// Keeps downloaded images in one folder as `<yyyy-MM-dd>_<market>.jpg`,
-/// each with a `.json` file holding its title and links.
+/// each with a `.json` file holding its title and links, and, once asked for,
+/// a `.caption.jpg` copy with the caption drawn on it.
 public struct WallpaperStore: Sendable {
     public let directory: URL
 
@@ -11,6 +12,11 @@ public struct WallpaperStore: Sendable {
 
     public func imageFileURL(for day: BingDay, market: BingMarket) -> URL {
         directory.appendingPathComponent("\(baseName(day, market)).jpg", isDirectory: false)
+    }
+
+    /// Where the copy with the caption drawn on it goes, next to the original.
+    public func captionedImageFileURL(for day: BingDay, market: BingMarket) -> URL {
+        directory.appendingPathComponent("\(baseName(day, market)).caption.jpg", isDirectory: false)
     }
 
     public func save(_ image: BingImage, imageData: Data, market: BingMarket) throws {

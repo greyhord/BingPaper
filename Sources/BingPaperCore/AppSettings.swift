@@ -5,6 +5,7 @@ public struct AppSettings {
     private enum Key {
         static let market = "market"
         static let changesWallpaperAutomatically = "changesWallpaperAutomatically"
+        static let showsCaption = "showsCaption"
         static let storageDirectory = "storageDirectory"
         static let lastShownDay = "lastShownDay"
     }
@@ -29,6 +30,12 @@ public struct AppSettings {
     public var changesWallpaperAutomatically: Bool {
         get { defaults.object(forKey: Key.changesWallpaperAutomatically) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Key.changesWallpaperAutomatically) }
+    }
+
+    /// Draw the image's title and description in the wallpaper's bottom-right corner.
+    public var showsCaption: Bool {
+        get { defaults.bool(forKey: Key.showsCaption) }
+        nonmutating set { defaults.set(newValue, forKey: Key.showsCaption) }
     }
 
     public var storageDirectory: URL {
