@@ -55,14 +55,20 @@ struct MenuContentView: View {
     private var caption: some View {
         if let image = model.currentImage {
             VStack(alignment: .leading, spacing: 4) {
-                Text(image.title)
+                Text(image.headline)
                     .font(.headline)
                     .lineLimit(2)
-                if image.copyright != image.title {
-                    Text(image.copyright)
+                if image.caption != image.headline {
+                    Text(image.caption)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
+                }
+                if let credit = image.credit {
+                    Text(credit)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
             }
         } else {

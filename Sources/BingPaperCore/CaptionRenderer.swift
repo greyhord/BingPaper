@@ -16,11 +16,27 @@ public enum CaptionError: LocalizedError {
     }
 }
 
-/// Draws an image's title and description into its bottom-right corner,
-/// white with a soft shadow so it reads on light and dark photos.
+/// Draws a one-line caption into the bottom-right corner of a photo, small and white
+/// with a soft shadow, laid out for the screen the photo will fill.
 public enum CaptionRenderer {
-    /// Returns a JPEG copy of `imageData` with the caption drawn on it.
-    public static func render(imageData: Data, title: String, detail: String?) throws -> Data {
+    /// Text size, and gaps to the right and bottom edges of the screen, in screen points.
+    static let fontSize: CGFloat = 10
+    static let rightMargin: CGFloat = 16
+    static let bottomMargin: CGFloat = 12
+    /// Screen height assumed when the screen is unknown.
+    static let defaultScreenHeight: CGFloat = 1440
+    /// Bump when the look changes, so earlier copies are not reused.
+    static let styleVersion = 3
+
+    /// Names a layout, so a copy drawn for one screen is not reused on another.
+    public static func cacheTag(screenSize: CGSize?) -> String {
+        guard let screenSize else { return "v\(styleVersion)" }
+        return "v\(styleVersion)-\(Int(screenSize.width.rounded()))x\(Int(screenSize.height.rounded()))"
+    }
+
+    /// Returns a JPEG copy of `imageData` with `text` in the bottom-right corner of the part
+    /// macOS shows when the photo fills a screen of `screenSize` points (`nil`: no cropping).
+    public static func render(imageData: Data, text: String, screenSize: CGSize?) throws -> Data {
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { throw CaptionError.unreadableImage }
@@ -34,7 +50,7 @@ public enum CaptionRenderer {
         else { throw CaptionError.renderingFailed }
 
         context.draw(image, in: CGRect(origin: .zero, size: size))
-        drawCaption(title: title, detail: detail, in: context, size: size)
+        drawCaption(text, in: context, imageSize: size, screenSize: screenSize)
 
         let output = NSMutableData()
         guard let captioned = context.makeImage(),
@@ -45,47 +61,49 @@ public enum CaptionRenderer {
         return output as Data
     }
 
-    private static func drawCaption(title: String, detail: String?, in context: CGContext, size: CGSize) {
-        // Sizes follow the photo, so the caption looks the same on any resolution.
-        let titleSize = size.height * 0.022
-        let detailSize = size.height * 0.016
-        // macOS crops a 16:9 photo at the sides on 16:10 screens; keep clear of that.
-        let rightMargin = size.width * 0.07
-        let bottomMargin = size.height * 0.07
-        let maxWidth = size.width * 0.45
+    private static func drawCaption(_ text: String, in context: CGContext, imageSize: CGSize, screenSize: CGSize?) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
 
-        var lines: [CTLine] = [] // top to bottom
-        if !title.isEmpty {
-            lines.append(line(title, font: font(.emphasizedSystem, titleSize), maxWidth: maxWidth))
-        }
-        if let detail, !detail.isEmpty, detail != title {
-            lines.append(line(detail, font: font(.system, detailSize), maxWidth: maxWidth))
-        }
-        guard !lines.isEmpty else { return }
+        let screen = screenSize.flatMap { $0.width > 0 && $0.height > 0 ? $0 : nil }
+            ?? CGSize(width: defaultScreenHeight * imageSize.width / imageSize.height, height: defaultScreenHeight)
+        let visible = visibleRect(imageSize: imageSize, screenAspect: screen.width / screen.height)
+        let pixelsPerPoint = visible.height / screen.height
+
+        let font = CTFontCreateUIFontForLanguage(.system, fontSize * pixelsPerPoint, nil)
+            ?? CTFontCreateWithName("Helvetica" as CFString, fontSize * pixelsPerPoint, nil)
+        let line = line(text, font: font, maxWidth: visible.width * 0.5)
+
+        var ascent: CGFloat = 0
+        var descent: CGFloat = 0
+        var leading: CGFloat = 0
+        let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
 
         context.saveGState()
         context.textMatrix = .identity
         context.setShadow(
-            offset: CGSize(width: 0, height: -titleSize * 0.06),
-            blur: titleSize * 0.4,
-            color: CGColor(gray: 0, alpha: 0.8)
+            offset: CGSize(width: 0, height: -0.5 * pixelsPerPoint),
+            blur: 2 * pixelsPerPoint,
+            color: CGColor(gray: 0, alpha: 0.85)
         )
-        var baseline = bottomMargin
-        for line in lines.reversed() {
-            var ascent: CGFloat = 0
-            var descent: CGFloat = 0
-            var leading: CGFloat = 0
-            let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
-            baseline += descent
-            context.textPosition = CGPoint(x: size.width - rightMargin - width, y: baseline)
-            CTLineDraw(line, context)
-            baseline += ascent + leading + detailSize * 0.3
-        }
+        context.textPosition = CGPoint(
+            x: visible.maxX - rightMargin * pixelsPerPoint - width,
+            y: visible.minY + bottomMargin * pixelsPerPoint + descent
+        )
+        CTLineDraw(line, context)
         context.restoreGState()
     }
 
-    private static func font(_ type: CTFontUIFontType, _ size: CGFloat) -> CTFont {
-        CTFontCreateUIFontForLanguage(type, size, nil) ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+    /// The part of the photo macOS shows when it fills a screen of this shape, centred.
+    private static func visibleRect(imageSize: CGSize, screenAspect: CGFloat) -> CGRect {
+        let imageAspect = imageSize.width / imageSize.height
+        if imageAspect > screenAspect {
+            let width = imageSize.height * screenAspect
+            return CGRect(x: (imageSize.width - width) / 2, y: 0, width: width, height: imageSize.height)
+        } else {
+            let height = imageSize.width / screenAspect
+            return CGRect(x: 0, y: (imageSize.height - height) / 2, width: imageSize.width, height: height)
+        }
     }
 
     /// One line of white text, cut with "…" when wider than `maxWidth`.

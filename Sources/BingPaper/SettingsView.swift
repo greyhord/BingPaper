@@ -17,7 +17,7 @@ struct SettingsView: View {
 
             Toggle("Set each new image as wallpaper", isOn: autoChangeBinding)
 
-            Toggle("Show title and description on the wallpaper", isOn: captionBinding)
+            Toggle("Show the photo description on the wallpaper", isOn: captionBinding)
 
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in

@@ -35,17 +35,20 @@ struct AppModelTests {
         }
     }
 
-    func captionedURL(_ day: BingDay) -> URL {
-        store().captionedImageFileURL(for: day, market: .automatic)
+    func captionedURL(_ day: BingDay, screen: CGSize? = nil) -> URL {
+        store().captionedImageFileURL(for: day, market: .automatic, tag: CaptionRenderer.cacheTag(screenSize: screen))
     }
 
     func fileURL(_ day: BingDay, market: BingMarket = .automatic) -> URL {
         store().imageFileURL(for: day, market: market)
     }
 
-    func makeModel(archive: Result<Data, Error> = .success(Fixture.archive([]))) -> (AppModel, StubFetcher) {
+    func makeModel(
+        archive: Result<Data, Error> = .success(Fixture.archive([])),
+        screen: CGSize? = nil
+    ) -> (AppModel, StubFetcher) {
         let fetcher = StubFetcher(archive: archive)
-        let model = AppModel(settings: settings, fetcher: fetcher, wallpaperSetter: setter)
+        let model = AppModel(settings: settings, fetcher: fetcher, wallpaperSetter: setter, screenSize: { screen })
         return (model, fetcher)
     }
 
@@ -249,9 +252,32 @@ struct AppModelTests {
 
     // MARK: caption
 
-    @Test("Given the caption is on and D2 is shown, when AppModel.showPrevious sets D1, then the wallpaper is a captioned copy of D1 of the same size, and the preview stays on the original")
+    @Test("Given the caption is on and D2 is shown, when AppModel.showPrevious sets D1, then the wallpaper is D1 with only its description (no credit) drawn for the current screen, and the preview stays on the original")
     func captionedWallpaper() throws {
+        let screen = CGSize(width: 320, height: 180)
         try seedPhotos(d1, d2)
+        settings.showsCaption = true
+        let (model, _) = makeModel(screen: screen)
+        model.load()
+
+        model.showPrevious()
+
+        #expect(setter.applied == [captionedURL(d1, screen: screen)])
+        let expected = try CaptionRenderer.render(
+            imageData: try Data(contentsOf: fileURL(d1)),
+            text: "Img2026-12-08 Lake, Somewhere",
+            screenSize: screen
+        )
+        #expect(try Data(contentsOf: captionedURL(d1, screen: screen)) == expected)
+        #expect(model.currentImageFileURL == fileURL(d1))
+        #expect(model.lastError == nil)
+    }
+
+    @Test("Given an older captioned copy of D1, when AppModel.showPrevious sets D1 with the caption on, then the older copy is deleted")
+    func olderCaptionedCopyIsRemoved() throws {
+        try seedPhotos(d1, d2)
+        let older = store().captionedImageFileURL(for: d1, market: .automatic, tag: "older")
+        try Data("old".utf8).write(to: older)
         settings.showsCaption = true
         let (model, _) = makeModel()
         model.load()
@@ -259,11 +285,7 @@ struct AppModelTests {
         model.showPrevious()
 
         #expect(setter.applied == [captionedURL(d1)])
-        let pixels = try #require(TestImage.decode(try Data(contentsOf: captionedURL(d1))))
-        #expect(pixels.width == 1600)
-        #expect(pixels.height == 900)
-        #expect(model.currentImageFileURL == fileURL(d1))
-        #expect(model.lastError == nil)
+        #expect(!FileManager.default.fileExists(atPath: older.path))
     }
 
     @Test("Given D2 is shown with the caption off, when AppModel.showsCaption is turned on and then off, then each change is stored and D2 is set again with and then without the caption")

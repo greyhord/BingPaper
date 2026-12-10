@@ -57,20 +57,47 @@ struct WallpaperStoreTests {
         #expect(store.days(market: jaJP).map(\.isoString) == ["2026-12-05"])
     }
 
-    @Test("Given a saved day, when WallpaperStore.captionedImageFileURL is asked, then it is another .jpg in the same folder, and a file there does not add a day to days(market:)")
+    @Test("Given a saved day, when WallpaperStore.captionedImageFileURL is asked for two layouts, then each is its own .jpg in the same folder, and files there do not add a day to days(market:)")
     func captionedFileIsSeparate() throws {
         let store = WallpaperStore(directory: sandbox.directory)
         let day = Fixture.day("2026-12-10")
         try store.save(Fixture.image(day, "Fjord"), imageData: Data("jpeg".utf8), market: enUS)
 
-        let captioned = store.captionedImageFileURL(for: day, market: enUS)
+        let captioned = store.captionedImageFileURL(for: day, market: enUS, tag: "a")
+        let other = store.captionedImageFileURL(for: day, market: enUS, tag: "b")
         try Data("captioned".utf8).write(to: captioned)
+        try Data("other".utf8).write(to: other)
 
         #expect(captioned != store.imageFileURL(for: day, market: enUS))
+        #expect(captioned != other)
         #expect(captioned.pathExtension == "jpg")
         #expect(captioned.deletingLastPathComponent().path == sandbox.directory.path)
         #expect(store.days(market: enUS) == [day])
         #expect(try Data(contentsOf: store.imageFileURL(for: day, market: enUS)) == Data("jpeg".utf8))
+    }
+
+    @Test("Given older captioned copies of a day (including the 1.0 .caption.jpg name) and a copy of another day, when WallpaperStore.removeCaptionedCopies keeps one, then only that copy of the day is left and the photo, its metadata and the other day stay")
+    func removesOlderCaptionedCopies() throws {
+        let store = WallpaperStore(directory: sandbox.directory)
+        let day = Fixture.day("2026-12-10")
+        let otherDay = Fixture.day("2026-12-09")
+        try store.save(Fixture.image(day, "Fjord"), imageData: Data("jpeg".utf8), market: enUS)
+        let legacy = sandbox.directory.appendingPathComponent("2026-12-10_en-US.caption.jpg")
+        let older = store.captionedImageFileURL(for: day, market: enUS, tag: "old")
+        let kept = store.captionedImageFileURL(for: day, market: enUS, tag: "new")
+        let otherDays = store.captionedImageFileURL(for: otherDay, market: enUS, tag: "old")
+        for file in [legacy, older, kept, otherDays] {
+            try Data("x".utf8).write(to: file)
+        }
+
+        store.removeCaptionedCopies(for: day, market: enUS, keeping: kept)
+
+        let files = FileManager.default
+        #expect(!files.fileExists(atPath: legacy.path))
+        #expect(!files.fileExists(atPath: older.path))
+        #expect(files.fileExists(atPath: kept.path))
+        #expect(files.fileExists(atPath: otherDays.path))
+        #expect(store.contains(day, market: enUS))
     }
 
     @Test("Given a folder that does not exist, when WallpaperStore.days(market:) lists it, then the list is empty")

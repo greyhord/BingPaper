@@ -37,11 +37,19 @@ public final class AppModel {
     private let settings: AppSettings
     private let fetcher: any HTTPFetching
     private let wallpaperSetter: any WallpaperSetting
+    private let screenSize: () -> CGSize?
 
-    public init(settings: AppSettings, fetcher: any HTTPFetching, wallpaperSetter: any WallpaperSetting) {
+    /// `screenSize` gives the screen the caption is laid out for, in points (`nil`: unknown).
+    public init(
+        settings: AppSettings,
+        fetcher: any HTTPFetching,
+        wallpaperSetter: any WallpaperSetting,
+        screenSize: @escaping () -> CGSize? = { nil }
+    ) {
         self.settings = settings
         self.fetcher = fetcher
         self.wallpaperSetter = wallpaperSetter
+        self.screenSize = screenSize
         market = settings.market
         storageDirectory = settings.storageDirectory
         changesWallpaperAutomatically = settings.changesWallpaperAutomatically
@@ -179,23 +187,28 @@ public final class AppModel {
         }
     }
 
-    /// The original photo, or with the caption on, its captioned copy (drawn once, then reused).
+    /// The original photo, or with the caption on, its copy with the description drawn for
+    /// the current screen (drawn once per screen, then reused).
     /// If the caption cannot be drawn, the original is used and lastError says why.
     private func wallpaperFile(for day: BingDay) -> URL {
         let original = store.imageFileURL(for: day, market: market)
-        guard showsCaption, let image = store.image(for: day, market: market) else { return original }
+        guard showsCaption, let image = store.image(for: day, market: market), !image.caption.isEmpty else {
+            return original
+        }
 
-        let captioned = store.captionedImageFileURL(for: day, market: market)
+        let screen = screenSize()
+        let captioned = store.captionedImageFileURL(for: day, market: market, tag: CaptionRenderer.cacheTag(screenSize: screen))
         if FileManager.default.fileExists(atPath: captioned.path) {
             return captioned
         }
         do {
             let data = try CaptionRenderer.render(
                 imageData: try Data(contentsOf: original),
-                title: image.title,
-                detail: image.copyright
+                text: image.caption,
+                screenSize: screen
             )
             try data.write(to: captioned, options: .atomic)
+            store.removeCaptionedCopies(for: day, market: market, keeping: captioned)
             return captioned
         } catch {
             lastError = "Could not add the caption: \(error.localizedDescription)"

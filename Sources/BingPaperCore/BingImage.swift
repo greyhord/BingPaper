@@ -22,3 +22,38 @@ public struct BingImage: Hashable, Sendable, Codable {
         self.fallbackImageURL = fallbackImageURL
     }
 }
+
+extension BingImage {
+    /// What the photo shows, without the credit, e.g. "Fallow deer at dawn, Cheshire, England".
+    public var caption: String {
+        let text = splitCredit.text
+        return text.isEmpty && !hasPlaceholderTitle ? title : text
+    }
+
+    /// The photo credit, e.g. "© Ben Hall/Nature Picture Library", when Bing gives one.
+    public var credit: String? { splitCredit.credit }
+
+    /// Bing's title when it is a real one; Bing often sends just "Info", and then this is the caption.
+    public var headline: String {
+        hasPlaceholderTitle ? caption : title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var hasPlaceholderTitle: Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty
+            || trimmed.caseInsensitiveCompare("Info") == .orderedSame
+            || trimmed == copyright.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Bing writes "Description (© Credit)", in some regions with full-width brackets.
+    private var splitCredit: (text: String, credit: String?) {
+        let text = copyright.trimmingCharacters(in: .whitespacesAndNewlines)
+        for (open, close) in [("(", ")"), ("（", "）")] where text.hasSuffix(close) {
+            guard let start = text.range(of: open + "©", options: .backwards) else { continue }
+            let description = text[..<start.lowerBound].trimmingCharacters(in: .whitespaces)
+            let name = text[start.upperBound...].dropLast(close.count).trimmingCharacters(in: .whitespaces)
+            return (description, name.isEmpty ? nil : "© " + name)
+        }
+        return (text, nil)
+    }
+}

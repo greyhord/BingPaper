@@ -3,13 +3,25 @@ import BingPaperCore
 import ImageIO
 import ServiceManagement
 
-/// Sets the image on every connected screen.
+/// Sets the image on every connected screen, filling it (cropping what does not fit).
 @MainActor
 struct DesktopWallpaperSetter: WallpaperSetting {
     func setWallpaper(_ fileURL: URL) throws {
+        let fill: [NSWorkspace.DesktopImageOptionKey: Any] = [
+            .imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
+            .allowClipping: true,
+        ]
         for screen in NSScreen.screens {
-            try NSWorkspace.shared.setDesktopImageURL(fileURL, for: screen, options: [:])
+            try NSWorkspace.shared.setDesktopImageURL(fileURL, for: screen, options: fill)
         }
+    }
+
+    /// The screen whose shape crops the photo the most, so the caption stays visible on all of them.
+    static func captionScreenSize() -> CGSize? {
+        NSScreen.screens
+            .map(\.frame.size)
+            .filter { $0.width > 0 && $0.height > 0 }
+            .min { $0.width / $0.height < $1.width / $1.height }
     }
 }
 

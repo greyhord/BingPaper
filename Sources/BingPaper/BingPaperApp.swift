@@ -11,7 +11,8 @@ struct BingPaperApp: App {
         let model = AppModel(
             settings: AppSettings(),
             fetcher: URLSessionFetcher(),
-            wallpaperSetter: DesktopWallpaperSetter()
+            wallpaperSetter: DesktopWallpaperSetter(),
+            screenSize: DesktopWallpaperSetter.captionScreenSize
         )
         model.load()
         _model = State(initialValue: model)

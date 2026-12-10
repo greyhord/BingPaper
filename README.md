@@ -9,7 +9,7 @@ This is a fork of [pengsrc/BingPaper](https://github.com/pengsrc/BingPaper), rew
 - Downloads the Bing image of the day in 4K (falls back to 1920×1080), checking every hour and after the Mac wakes up
 - Sets each new image as the wallpaper on every screen (can be turned off)
 - Shows the image with its title and description, with a link to it on Bing
-- Optionally draws the title and description in the wallpaper's bottom-right corner (on a copy; the original photo stays clean)
+- Optionally writes what the photo shows, small, in the wallpaper's bottom-right corner, laid out for your screen (on a copy; the original photo stays clean)
 - Steps back and forth through earlier images; Bing lists the last 8 days, and the history grows from there
 - Bing region of your choice, or automatic by location
 - Image folder of your choice (default `~/Pictures/BingPaper`)
@@ -40,7 +40,7 @@ The tests cover the Bing archive API, the image folder, the history, the downloa
 
 ## How it stores images
 
-Each image is saved as `<yyyy-MM-dd>_<region>.jpg` next to a `.json` file with its title and links, e.g. `2026-12-10_en-US.jpg`. With the caption on, the wallpaper is a `.caption.jpg` copy made the first time that day is set. Images are never deleted automatically.
+Each image is saved as `<yyyy-MM-dd>_<region>.jpg` next to a `.json` file with its title and links, e.g. `2026-12-10_en-US.jpg`. With the caption on, the wallpaper is a `.caption-<layout>.jpg` copy, drawn once per screen size; copies for other screens or older versions are removed. Images are never deleted automatically.
 
 ## Project layout
 
