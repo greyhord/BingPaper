@@ -25,7 +25,7 @@ This is a fork of [pengsrc/BingPaper](https://github.com/pengsrc/BingPaper), rew
 scripts/build-app.sh --install
 ```
 
-This builds `build/BingPaper.app`, signs it for this Mac and copies it to `/Applications`. Without `--install` it only builds. If `/Applications/BingPaper.app` is the old Intel version, move it to the Trash first; the script will not overwrite another app.
+This builds `build.noindex/BingPaper.app` (the `.noindex` folder keeps it out of Spotlight), signs it for this Mac and copies it to `/Applications`. Without `--install` it only builds. If `/Applications/BingPaper.app` is the old Intel version, move it to the Trash first; the script will not overwrite another app.
 
 Then open BingPaper from `/Applications`. Its icon appears in the menu bar.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds build/BingPaper.app for Apple Silicon and signs it for this Mac.
+# Builds build.noindex/BingPaper.app for Apple Silicon and signs it for this Mac.
+# The .noindex folder keeps Spotlight from listing this copy next to the installed one.
 # Usage: scripts/build-app.sh [--install]
 #   --install  also copies the app to /Applications (replaces an earlier build of this fork only).
 set -euo pipefail
@@ -7,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BUNDLE_ID="io.github.greyhord.BingPaper"
-APP="build/BingPaper.app"
+APP="build.noindex/BingPaper.app"
 INSTALLED="/Applications/BingPaper.app"
 
 swift build -c release --arch arm64 --product BingPaper
